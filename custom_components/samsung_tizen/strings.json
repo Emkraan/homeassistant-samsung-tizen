@@ -1,0 +1,97 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Samsung Tizen TV",
+        "description": "Turn the TV on, then enter its IP address.",
+        "data": { "host": "Host", "name": "Name" },
+        "data_description": {
+          "host": "The TV's IP address or hostname.",
+          "name": "Leave blank to use the name the TV reports."
+        }
+      },
+      "pair": {
+        "title": "Accept on the TV",
+        "description": "Select Submit, then press Allow on the TV when the prompt appears."
+      },
+      "reconfigure": {
+        "title": "Change the TV address",
+        "data": { "host": "Host" }
+      }
+    },
+    "error": {
+      "cannot_connect": "The TV did not answer. Check that it is on and the address is right.",
+      "not_samsung": "That address answered, but not like a Samsung Tizen TV.",
+      "pairing_timeout": "Nobody pressed Allow on the TV in time.",
+      "pairing_denied": "The TV denied the request."
+    },
+    "abort": {
+      "already_configured": "This TV is already added.",
+      "unsupported": "This TV does not use token pairing, which this integration needs.",
+      "wrong_device": "That address is a different TV.",
+      "reauth_successful": "Paired again.",
+      "reconfigure_successful": "Address updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Samsung Tizen TV options",
+        "description": "Add more app ids to watch, one per line as id or id=Name.",
+        "data": { "extra_apps": "Extra apps", "broadcast": "Wake-on-LAN broadcast address" },
+        "data_description": {
+          "extra_apps": "Apps the TV reports as installed show up as sources.",
+          "broadcast": "Use the subnet broadcast address if the default does not wake the TV."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "reachable": { "name": "Reachable" },
+      "app_on_screen": { "name": "App on screen" }
+    },
+    "sensor": {
+      "active_app": { "name": "Active app" },
+      "running_apps": { "name": "Running apps" },
+      "power_state": { "name": "Power state" },
+      "dlna_state": { "name": "DLNA state" }
+    },
+    "button": {
+      "key_home": { "name": "Home" },
+      "key_back": { "name": "Back" },
+      "key_source": { "name": "Source" },
+      "key_hdmi": { "name": "HDMI" },
+      "key_menu": { "name": "Menu" }
+    },
+    "select": { "aspect_ratio": { "name": "Aspect ratio" } },
+    "number": { "volume": { "name": "Volume" } },
+    "switch": { "mute": { "name": "Mute" } },
+    "remote": { "remote": { "name": "Remote" } }
+  },
+  "services": {
+    "send_key": {
+      "name": "Send key",
+      "description": "Press a remote key, or hold it.",
+      "fields": {
+        "key": { "name": "Key", "description": "A key such as KEY_HOME, or an alias such as home." },
+        "hold": { "name": "Hold", "description": "Seconds to hold the key." }
+      }
+    },
+    "launch_app": {
+      "name": "Launch app",
+      "description": "Start an app or bring it to the front.",
+      "fields": { "app_id": { "name": "App ID", "description": "The Tizen app id." } }
+    },
+    "close_app": {
+      "name": "Close app",
+      "description": "Stop an app. Closes the one on screen when no id is given.",
+      "fields": { "app_id": { "name": "App ID", "description": "The Tizen app id." } }
+    },
+    "send_text": {
+      "name": "Send text",
+      "description": "Type into an open on-screen keyboard.",
+      "fields": { "text": { "name": "Text", "description": "What to type." } }
+    }
+  }
+}
