@@ -17,13 +17,13 @@ from custom_components.samsung_tizen.tizenapi.wol import magic_packet, normalise
 PAYLOAD = {
     "version": "2.0.25",
     "device": {
-        "duid": "uuid:216e11bd-019a-49a7-9834-8e320ec92140",
-        "name": "TV - Richard Office",
-        "modelName": "UN85TU7000FXZA",
+        "duid": "uuid:00000000-0000-4000-8000-000000000001",
+        "name": "Living Room TV",
+        "modelName": "UN55TU7000FXZA",
         "PowerState": "on",
         "TokenAuthSupport": "true",
         "FrameTVSupport": "false",
-        "wifiMac": "E0:9D:13:CD:1B:CC",
+        "wifiMac": "AA:BB:CC:DD:EE:01",
     },
     "isSupport": json.dumps({"remote_available": "true"}),
 }
@@ -31,9 +31,9 @@ PAYLOAD = {
 
 def test_parse_device_info():
     info = parse_device_info(PAYLOAD)
-    assert info.udn == "216e11bd-019a-49a7-9834-8e320ec92140"
+    assert info.udn == "00000000-0000-4000-8000-000000000001"
     assert info.is_on and info.token_auth and not info.frame_tv
-    assert info.mac == "e0:9d:13:cd:1b:cc"
+    assert info.mac == "aa:bb:cc:dd:ee:01"
     assert info.supports["remote_available"] == "true"
 
 
@@ -65,8 +65,8 @@ def test_keys():
 
 
 def test_wol():
-    assert normalise_mac("E0-9D-13-CD-1B-CC") == "e0:9d:13:cd:1b:cc"
-    pkt = magic_packet("e0:9d:13:cd:1b:cc")
+    assert normalise_mac("AA-BB-CC-DD-EE-01") == "aa:bb:cc:dd:ee:01"
+    pkt = magic_packet("aa:bb:cc:dd:ee:01")
     assert len(pkt) == 102 and pkt[:6] == b"\xff" * 6
     with pytest.raises(ValueError):
         normalise_mac("nope")

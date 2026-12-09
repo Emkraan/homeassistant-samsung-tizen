@@ -17,7 +17,7 @@ from custom_components.samsung_tizen.tizenapi import (
 
 from .test_library import PAYLOAD
 
-UDN = "216e11bd-019a-49a7-9834-8e320ec92140"
+UDN = "00000000-0000-4000-8000-000000000001"
 
 
 @pytest.fixture(autouse=True)
@@ -30,8 +30,8 @@ def entry() -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         unique_id=UDN,
-        title="TV - Richard Office",
-        data={"host": "10.0.0.5", "token": "123", "mac": "e0:9d:13:cd:1b:cc", "name": "TV"},
+        title="Living Room TV",
+        data={"host": "10.0.0.5", "token": "123", "mac": "aa:bb:cc:dd:ee:01", "name": "TV"},
     )
 
 
