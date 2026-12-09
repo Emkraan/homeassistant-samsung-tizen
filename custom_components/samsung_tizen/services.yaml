@@ -1,0 +1,50 @@
+send_key:
+  target:
+    entity:
+      domain: media_player
+      integration: samsung_tizen
+  fields:
+    key:
+      required: true
+      example: KEY_HOME
+      selector:
+        text:
+    hold:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10
+          step: 0.5
+          unit_of_measurement: s
+launch_app:
+  target:
+    entity:
+      domain: media_player
+      integration: samsung_tizen
+  fields:
+    app_id:
+      required: true
+      example: "111299001912"
+      selector:
+        text:
+close_app:
+  target:
+    entity:
+      domain: media_player
+      integration: samsung_tizen
+  fields:
+    app_id:
+      example: "111299001912"
+      selector:
+        text:
+send_text:
+  target:
+    entity:
+      domain: media_player
+      integration: samsung_tizen
+  fields:
+    text:
+      required: true
+      selector:
+        text:
