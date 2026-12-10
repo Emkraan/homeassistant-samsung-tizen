@@ -9,7 +9,7 @@ Know which app is on screen, and a TV that is off reads off, not unavailable.
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Emkraan&repository=homeassistant-samsung-tizen&category=integration)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
 [![Release](https://img.shields.io/github/v/release/Emkraan/homeassistant-samsung-tizen?include_prereleases)](https://github.com/Emkraan/homeassistant-samsung-tizen/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **This is an unofficial integration and is not affiliated with or endorsed by Samsung.**
 
@@ -106,4 +106,4 @@ Three local interfaces, no cloud: the HTTP API on port 8001 (device facts, app s
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+This project is licensed under the Apache License 2.0 - see [LICENSE](LICENSE) and [NOTICE](NOTICE).
