@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.3
+
+- First stable release. Proven live on two TVs (power, volume, mute, app launch, Input and App on screen sensors, camera display automations). Same code as 2026.12.2-beta, now licensed Apache-2.0 with a NOTICE.
+
 ## 2026.12.2-beta
 
 - The input entity option also accepts a media player, whose `source` attribute is read (for example the SmartThings TV), so the Input sensor can show HDMI2.
