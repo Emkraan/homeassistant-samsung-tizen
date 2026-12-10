@@ -51,7 +51,7 @@
         "data_description": {
           "extra_apps": "Apps the TV reports as installed show up as sources.",
           "broadcast": "Use the subnet broadcast address if the default does not wake the TV.",
-          "input_entity": "Optional. An entity that knows the selected input (for example a SmartThings source select). The Input sensor shows it while no app is on screen."
+          "input_entity": "Optional. An entity that knows the selected input (a source select or sensor, or a media player such as the SmartThings TV, whose source is read). The Input sensor shows it while no app is on screen."
         }
       }
     }

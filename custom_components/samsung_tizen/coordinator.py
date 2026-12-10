@@ -107,7 +107,7 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
         """What is on screen: an app name, the paired input entity's state, or a generic label.
 
         The TV API does not say which HDMI input is selected. When no app is visible the optional
-        ``input_entity`` option (for example a SmartThings source select) is read instead.
+        ``input_entity`` option (a source select or sensor, or a media player whose source attribute is read) is read instead.
         """
         data = self.data
         if not data or not data.is_on:
@@ -118,6 +118,11 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
         if entity_id:
             state = self.hass.states.get(entity_id)
             if state and state.state not in ("unknown", "unavailable", ""):
+                if entity_id.startswith("media_player."):
+                    # A media player (for example the SmartThings TV) reports its input as
+                    # the ``source`` attribute; its state is only on, off or idle.
+                    source = state.attributes.get("source")
+                    return str(source) if source else INPUT_EXTERNAL
                 return state.state
         return INPUT_EXTERNAL
 

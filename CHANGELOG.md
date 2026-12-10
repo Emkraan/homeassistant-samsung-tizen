@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.2-beta
+
+- The input entity option also accepts a media player, whose `source` attribute is read (for example the SmartThings TV), so the Input sensor can show HDMI2.
+
 ## 2026.12.1-beta
 
 - New `Input` sensor and media player `source`: the app on screen, or `External input`; an optional input entity in the options names the HDMI port.

@@ -49,6 +49,17 @@ async def test_input_entity_names_the_hdmi_port(hass, entry, tv):
     assert hass.states.get("sensor.living_room_tv_input").state == "HDMI1"
 
 
+async def test_input_entity_can_be_a_media_player(hass, entry, tv):
+    tv["app"] = "none"
+    hass.states.async_set("media_player.living_room_smartthings", "on", {"source": "HDMI2"})
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={"input_entity": "media_player.living_room_smartthings"}
+    )
+    await _setup(hass, entry)
+    assert hass.states.get("sensor.living_room_tv_input").state == "HDMI2"
+
+
 async def test_input_is_off_when_tv_off(hass, entry, tv):
     tv["on"] = False
     await _setup(hass, entry)
