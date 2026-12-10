@@ -1,13 +1,15 @@
-"""Sensors: app on screen, running apps, power state, DLNA transport."""
+"""Sensors: input, app on screen, running apps, power state, DLNA transport."""
 
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 
 from . import TizenConfigEntry
+from .const import CONF_INPUT_ENTITY
 from .entity import TizenEntity
 
 PARALLEL_UPDATES = 0
@@ -19,8 +21,40 @@ async def async_setup_entry(
     """Add the sensors."""
     c = entry.runtime_data
     async_add_entities(
-        [TizenActiveApp(c), TizenRunningApps(c), TizenPowerState(c), TizenTransport(c)]
+        [
+            TizenInput(c),
+            TizenActiveApp(c),
+            TizenRunningApps(c),
+            TizenPowerState(c),
+            TizenTransport(c),
+        ]
     )
+
+
+class TizenInput(TizenEntity, SensorEntity):
+    """What the TV is showing: an app, the selected input, or ``External input``."""
+
+    _attr_translation_key = "input"
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "input")
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the optional input entity so a source change shows at once."""
+        await super().async_added_to_hass()
+        entity_id = self.coordinator.config_entry.options.get(CONF_INPUT_ENTITY)
+        if entity_id:
+
+            @callback
+            def _changed(_event: Event[EventStateChangedData]) -> None:
+                self.async_write_ha_state()
+
+            self.async_on_remove(async_track_state_change_event(self.hass, [entity_id], _changed))
+
+    @property
+    def native_value(self) -> str:
+        """Input name, or ``off``."""
+        return self.coordinator.current_input() or "off"
 
 
 class TizenActiveApp(TizenEntity, SensorEntity):

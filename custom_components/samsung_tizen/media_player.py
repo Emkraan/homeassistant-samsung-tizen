@@ -130,10 +130,8 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
 
     @property
     def source(self) -> str | None:
-        """Name of the app on screen; None on an input or live TV (the TV does not say)."""
-        data = self.coordinator.data
-        app = data.visible_app if data and data.is_on else None
-        return app.name if app else None
+        """App on screen, else the paired input entity's state, else ``External input``."""
+        return self.coordinator.current_input()
 
     @property
     def source_list(self) -> list[str]:
@@ -150,7 +148,9 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
     @property
     def app_name(self) -> str | None:
         """Name of the app on screen."""
-        return self.source
+        data = self.coordinator.data
+        app = data.visible_app if data and data.is_on else None
+        return app.name if app else None
 
     @property
     def media_content_id(self) -> str | None:

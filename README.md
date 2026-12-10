@@ -35,11 +35,11 @@ The Samsung integrations built into Home Assistant cannot tell you which app is 
 
 ## Features
 
-- Which app is on screen (`Active app` sensor, media player `source`), and which apps are running.
+- What is on screen (`Input` sensor, media player `source`): an app, or `External input`. The TV API cannot say which HDMI port is selected, so an optional input entity (a SmartThings source select) fills that in, and which apps are running.
 - Power: Wake-on-LAN to turn on, the power key to turn off, and the raw `PowerState` (on or standby).
 - A TV that is off or unreachable reads `off` on every entity. Nothing goes unavailable and the entry always loads.
 - A 5 second TCP probe notices power changes in seconds; the state poll is 10 seconds.
-- Volume slider, mute switch and volume steps, aspect ratio select, remote keys (buttons and the `remote` entity), typed text.
+- Volume, mute and volume steps (on the media player), aspect ratio select, remote keys (buttons and the `remote` entity), typed text.
 - Launch and close any app by id, and pick installed apps as media player sources.
 - Cast a media URL or a Home Assistant media source to the TV (DLNA), with play, pause, stop and seek.
 - Vendors its client library, so there is no package to break on a Home Assistant update.
@@ -69,12 +69,13 @@ Options let you add more app ids (one per line as `id` or `id=Name`) and set the
 | Entity | What it is |
 |---|---|
 | Media player | State, volume, mute, source (app), play media, power |
+| Input sensor | App on screen, else the optional input entity's state, else `External input`; `off` when off |
 | Active app sensor | App name on screen, `none` on an input or live TV, `off` when off |
 | App on screen | On while an app is visible |
 | Running apps | Count and names of running apps |
 | Power state | `on`, `standby` or `off` |
 | Reachable | Diagnostic: the TV answers on the network |
-| Volume, Mute, Aspect ratio | Number, switch, select |
+| Aspect ratio | Select |
 | Home, Back, Source, HDMI, Menu | Key buttons |
 | Remote | `remote.send_command` with any key |
 

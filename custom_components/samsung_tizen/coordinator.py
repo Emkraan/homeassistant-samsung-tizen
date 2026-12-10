@@ -15,7 +15,9 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from .const import (
     APP_CONCURRENCY,
     CONF_EXTRA_APPS,
+    CONF_INPUT_ENTITY,
     DOMAIN,
+    INPUT_EXTERNAL,
     NOT_INSTALLED_RECHECK,
     PROBE_INTERVAL,
     PROBE_TIMEOUT,
@@ -100,6 +102,24 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
         catalog.update(parse_extra_apps(self.config_entry.options.get(CONF_EXTRA_APPS, "")))
         self.catalog = catalog
         self._not_installed = {k: v for k, v in self._not_installed.items() if k in catalog}
+
+    def current_input(self) -> str | None:
+        """What is on screen: an app name, the paired input entity's state, or a generic label.
+
+        The TV API does not say which HDMI input is selected. When no app is visible the optional
+        ``input_entity`` option (for example a SmartThings source select) is read instead.
+        """
+        data = self.data
+        if not data or not data.is_on:
+            return None
+        if data.visible_app:
+            return data.visible_app.name
+        entity_id = self.config_entry.options.get(CONF_INPUT_ENTITY)
+        if entity_id:
+            state = self.hass.states.get(entity_id)
+            if state and state.state not in ("unknown", "unavailable", ""):
+                return state.state
+        return INPUT_EXTERNAL
 
     async def async_start(self) -> None:
         """Start the fast reachability probe."""
