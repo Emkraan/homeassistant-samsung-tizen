@@ -4,7 +4,10 @@
       "user": {
         "title": "Add a Samsung Tizen TV",
         "description": "Turn the TV on, then enter its IP address.",
-        "data": { "host": "Host", "name": "Name" },
+        "data": {
+          "host": "Host",
+          "name": "Name"
+        },
         "data_description": {
           "host": "The TV's IP address or hostname.",
           "name": "Leave blank to use the name the TV reports."
@@ -16,7 +19,9 @@
       },
       "reconfigure": {
         "title": "Change the TV address",
-        "data": { "host": "Host" }
+        "data": {
+          "host": "Host"
+        }
       }
     },
     "error": {
@@ -38,60 +43,117 @@
       "init": {
         "title": "Samsung Tizen TV options",
         "description": "Add more app ids to watch, one per line as id or id=Name.",
-        "data": { "extra_apps": "Extra apps", "broadcast": "Wake-on-LAN broadcast address" },
+        "data": {
+          "extra_apps": "Extra apps",
+          "broadcast": "Wake-on-LAN broadcast address",
+          "input_entity": "Input source entity"
+        },
         "data_description": {
           "extra_apps": "Apps the TV reports as installed show up as sources.",
-          "broadcast": "Use the subnet broadcast address if the default does not wake the TV."
+          "broadcast": "Use the subnet broadcast address if the default does not wake the TV.",
+          "input_entity": "Optional. An entity that knows the selected input (for example a SmartThings source select). The Input sensor shows it while no app is on screen."
         }
       }
     }
   },
   "entity": {
     "binary_sensor": {
-      "reachable": { "name": "Reachable" },
-      "app_on_screen": { "name": "App on screen" }
+      "reachable": {
+        "name": "Reachable"
+      },
+      "app_on_screen": {
+        "name": "App on screen"
+      }
     },
     "sensor": {
-      "active_app": { "name": "Active app" },
-      "running_apps": { "name": "Running apps" },
-      "power_state": { "name": "Power state" },
-      "dlna_state": { "name": "DLNA state" }
+      "input": {
+        "name": "Input"
+      },
+      "active_app": {
+        "name": "Active app"
+      },
+      "running_apps": {
+        "name": "Running apps"
+      },
+      "power_state": {
+        "name": "Power state"
+      },
+      "dlna_state": {
+        "name": "DLNA state"
+      }
     },
     "button": {
-      "key_home": { "name": "Home" },
-      "key_back": { "name": "Back" },
-      "key_source": { "name": "Source" },
-      "key_hdmi": { "name": "HDMI" },
-      "key_menu": { "name": "Menu" }
+      "key_home": {
+        "name": "Home"
+      },
+      "key_back": {
+        "name": "Back"
+      },
+      "key_source": {
+        "name": "Source"
+      },
+      "key_hdmi": {
+        "name": "HDMI"
+      },
+      "key_menu": {
+        "name": "Menu"
+      }
     },
-    "select": { "aspect_ratio": { "name": "Aspect ratio" } },
-    "number": { "volume": { "name": "Volume" } },
-    "switch": { "mute": { "name": "Mute" } },
-    "remote": { "remote": { "name": "Remote" } }
+    "select": {
+      "aspect_ratio": {
+        "name": "Aspect ratio"
+      }
+    },
+    "remote": {
+      "remote": {
+        "name": "Remote"
+      }
+    }
   },
   "services": {
     "send_key": {
       "name": "Send key",
       "description": "Press a remote key, or hold it.",
       "fields": {
-        "key": { "name": "Key", "description": "A key such as KEY_HOME, or an alias such as home." },
-        "hold": { "name": "Hold", "description": "Seconds to hold the key." }
+        "key": {
+          "name": "Key",
+          "description": "A key such as KEY_HOME, or an alias such as home."
+        },
+        "hold": {
+          "name": "Hold",
+          "description": "Seconds to hold the key."
+        }
       }
     },
     "launch_app": {
       "name": "Launch app",
       "description": "Start an app or bring it to the front.",
-      "fields": { "app_id": { "name": "App ID", "description": "The Tizen app id." } }
+      "fields": {
+        "app_id": {
+          "name": "App ID",
+          "description": "The Tizen app id."
+        }
+      }
     },
     "close_app": {
       "name": "Close app",
       "description": "Stop an app. Closes the one on screen when no id is given.",
-      "fields": { "app_id": { "name": "App ID", "description": "The Tizen app id." } }
+      "fields": {
+        "app_id": {
+          "name": "App ID",
+          "description": "The Tizen app id."
+        }
+      }
     },
     "send_text": {
       "name": "Send text",
       "description": "Type into an open on-screen keyboard.",
-      "fields": { "text": { "name": "Text", "description": "What to type." } }
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "What to type."
+        }
+      }
     }
   }
 }

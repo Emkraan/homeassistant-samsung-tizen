@@ -31,6 +31,28 @@ async def test_input_means_no_app(hass, entry, tv):
     await _setup(hass, entry)
     assert hass.states.get("sensor.living_room_tv_active_app").state == "none"
     assert hass.states.get("binary_sensor.living_room_tv_app_on_screen").state == "off"
+    assert hass.states.get("sensor.living_room_tv_input").state == "External input"
+    assert hass.states.get("media_player.living_room_tv").attributes["source"] == "External input"
+
+
+async def test_input_entity_names_the_hdmi_port(hass, entry, tv):
+    tv["app"] = "none"
+    hass.states.async_set("select.living_room_source", "HDMI2")
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={"input_entity": "select.living_room_source"}
+    )
+    await _setup(hass, entry)
+    assert hass.states.get("sensor.living_room_tv_input").state == "HDMI2"
+    hass.states.async_set("select.living_room_source", "HDMI1")
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.living_room_tv_input").state == "HDMI1"
+
+
+async def test_input_is_off_when_tv_off(hass, entry, tv):
+    tv["on"] = False
+    await _setup(hass, entry)
+    assert hass.states.get("sensor.living_room_tv_input").state == "off"
 
 
 async def test_send_key_service(hass, entry, tv):

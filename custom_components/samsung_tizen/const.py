@@ -10,6 +10,9 @@ CONF_MAC = "mac"
 CONF_TOKEN = "token"
 CONF_EXTRA_APPS = "extra_apps"
 CONF_BROADCAST = "broadcast"
+CONF_INPUT_ENTITY = "input_entity"
+
+INPUT_EXTERNAL = "External input"
 
 DEFAULT_BROADCAST = "255.255.255.255"
 REMOTE_NAME = "Home Assistant"

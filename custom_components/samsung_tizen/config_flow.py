@@ -16,11 +16,17 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
+from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
+    TextSelector,
+    TextSelectorConfig,
+)
 
 from .const import (
     CONF_BROADCAST,
     CONF_EXTRA_APPS,
+    CONF_INPUT_ENTITY,
     CONF_MAC,
     CONF_TOKEN,
     DEFAULT_BROADCAST,
@@ -150,6 +156,7 @@ class SamsungTizenOptionsFlow(OptionsFlow):
                     data={
                         CONF_EXTRA_APPS: user_input.get(CONF_EXTRA_APPS, ""),
                         CONF_BROADCAST: broadcast,
+                        CONF_INPUT_ENTITY: user_input.get(CONF_INPUT_ENTITY) or None,
                     }
                 )
         opts = self.config_entry.options
@@ -160,6 +167,12 @@ class SamsungTizenOptionsFlow(OptionsFlow):
                     vol.Optional(
                         CONF_EXTRA_APPS, default=opts.get(CONF_EXTRA_APPS, "")
                     ): TextSelector(TextSelectorConfig(multiline=True)),
+                    vol.Optional(
+                        CONF_INPUT_ENTITY,
+                        description={"suggested_value": opts.get(CONF_INPUT_ENTITY)},
+                    ): EntitySelector(
+                        EntitySelectorConfig(domain=["select", "sensor", "input_select"])
+                    ),
                     vol.Optional(
                         CONF_BROADCAST, default=opts.get(CONF_BROADCAST, DEFAULT_BROADCAST)
                     ): str,
