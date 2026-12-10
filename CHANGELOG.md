@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026.12.1-beta
 
 - New `Input` sensor and media player `source`: the app on screen, or `External input`; an optional input entity in the options names the HDMI port.
 - Removed the duplicate mute switch and volume number; the media player already has both.
