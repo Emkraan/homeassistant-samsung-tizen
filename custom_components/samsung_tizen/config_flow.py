@@ -171,7 +171,9 @@ class SamsungTizenOptionsFlow(OptionsFlow):
                         CONF_INPUT_ENTITY,
                         description={"suggested_value": opts.get(CONF_INPUT_ENTITY)},
                     ): EntitySelector(
-                        EntitySelectorConfig(domain=["select", "sensor", "input_select"])
+                        EntitySelectorConfig(
+                            domain=["select", "sensor", "input_select", "media_player"]
+                        )
                     ),
                     vol.Optional(
                         CONF_BROADCAST, default=opts.get(CONF_BROADCAST, DEFAULT_BROADCAST)
