@@ -44,6 +44,8 @@ The Samsung integrations built into Home Assistant cannot tell you which app is 
 - Cast a media URL or a Home Assistant media source to the TV (DLNA), with play, pause, stop and seek.
 - Vendors its client library, so there is no package to break on a Home Assistant update.
 
+Release notes for each version are in the [CHANGELOG](CHANGELOG.md).
+
 ## Requirements
 
 - A Samsung Tizen TV (2016 and later) on the same network as Home Assistant, with token pairing (reported by the TV).
