@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.4
+
+- Fix: a blank `PowerState` from a TV that is awake on the network but not on (seen on the LH85BEDHLGFXGO commercial display) is now `standby`, not `on`. Before, Home Assistant showed such a TV on and `turn_on` did nothing. A missing `PowerState` still means `on`.
+
 ## 2026.12.3
 
 - First stable release. Proven live on two TVs (power, volume, mute, app launch, Input and App on screen sensors, camera display automations). Same code as 2026.12.2-beta, now licensed Apache-2.0 with a NOTICE.
