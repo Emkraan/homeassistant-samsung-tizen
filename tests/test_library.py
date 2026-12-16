@@ -48,6 +48,18 @@ def test_standby_is_not_on():
     assert not parse_device_info(p).is_on
 
 
+def test_blank_power_state_is_not_on():
+    p = json.loads(json.dumps(PAYLOAD))
+    p["device"]["PowerState"] = ""
+    assert not parse_device_info(p).is_on
+
+
+def test_missing_power_state_is_on():
+    p = json.loads(json.dumps(PAYLOAD))
+    del p["device"]["PowerState"]
+    assert parse_device_info(p).is_on
+
+
 def test_soap_roundtrip():
     body = build_envelope("RenderingControl", "SetVolume", [("DesiredVolume", 5)])
     assert "<DesiredVolume>5</DesiredVolume>" in body

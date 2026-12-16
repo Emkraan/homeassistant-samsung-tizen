@@ -97,6 +97,7 @@ conditions:
 ## Troubleshooting
 
 - Pairing times out: press Allow within 45 seconds, then try again. If the prompt never shows, check Settings, General, External Device Manager, Device Connect Manager on the TV.
+- The TV shows `on` while its screen is off: some commercial displays report a blank `PowerState` when awake on the network but not on. The integration reads a blank value as `standby` (a missing value still means `on`), so `turn_on` wakes it.
 - The TV will not turn on: enable network standby, and set the broadcast address in the options if the TV is on another subnet.
 - A new app does not show as a source: add its id in the options.
 

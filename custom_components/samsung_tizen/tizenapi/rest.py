@@ -13,6 +13,14 @@ from .models import AppStatus, DeviceInfo
 DEFAULT_PORT = 8001
 
 
+def _power_state(device: dict) -> str:
+    """A missing PowerState means a TV that never reports it (on); a blank one is a display that is awake but not on."""
+    value = device.get("PowerState")
+    if value is None:
+        return "on"
+    return str(value).strip() or "standby"
+
+
 def _flag(value: Any) -> bool:
     return str(value).lower() == "true"
 
@@ -40,7 +48,7 @@ def parse_device_info(payload: dict[str, Any]) -> DeviceInfo:
         model=str(device.get("modelName") or ""),
         model_code=str(device.get("model") or ""),
         os=str(device.get("OS") or ""),
-        power_state=str(device.get("PowerState") or "on"),
+        power_state=_power_state(device),
         resolution=str(device.get("resolution") or ""),
         network_type=str(device.get("networkType") or ""),
         mac=str(device.get("wifiMac") or "").lower(),
