@@ -1,5 +1,7 @@
 """Entry setup, states and the off-instead-of-unavailable behavior."""
 
+from unittest.mock import AsyncMock, patch
+
 from homeassistant.core import HomeAssistant
 
 
@@ -75,3 +77,42 @@ async def test_send_key_service(hass, entry, tv):
         blocking=True,
     )
     tv["send_key"].assert_awaited()
+
+
+async def _turn_on(hass):
+    await hass.services.async_call(
+        "media_player", "turn_on", {"entity_id": "media_player.living_room_tv"}, blocking=True
+    )
+
+
+async def test_turn_on_leaves_the_power_key_alone_while_the_tv_boots(hass, entry, tv):
+    """A waking TV reports standby for a few seconds; the toggling power key must not be sent."""
+    tv["on"] = False
+    await _setup(hass, entry)
+
+    async def wake(*_args, **_kwargs):
+        # Up on the network, but reporting standby for the next three polls, as a booting TV does.
+        tv["on"], tv["standby_polls"] = True, 3
+
+    with (
+        patch("custom_components.samsung_tizen.media_player.send_magic_packet", side_effect=wake),
+        patch("custom_components.samsung_tizen.media_player._WAKE_POLL", 0.01),
+        patch("custom_components.samsung_tizen.media_player._WAKE_WAIT", 2.0),
+    ):
+        await _turn_on(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get("media_player.living_room_tv").state == "on"
+    tv["send_key"].assert_not_awaited()
+
+
+async def test_turn_on_presses_power_once_when_stuck_in_standby(hass, entry, tv):
+    """A TV that stays awake but not on after the whole wait gets one power key press."""
+    tv["standby"] = True
+    await _setup(hass, entry)
+    with (
+        patch("custom_components.samsung_tizen.media_player.send_magic_packet", new=AsyncMock()),
+        patch("custom_components.samsung_tizen.media_player._WAKE_POLL", 0.01),
+        patch("custom_components.samsung_tizen.media_player._WAKE_WAIT", 0.1),
+    ):
+        await _turn_on(hass)
+    tv["send_key"].assert_awaited_once_with("KEY_POWER")

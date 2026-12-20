@@ -36,7 +36,7 @@ The Samsung integrations built into Home Assistant cannot tell you which app is 
 ## Features
 
 - What is on screen (`Input` sensor, media player `source`): an app, or `External input`. The TV API cannot say which HDMI port is selected, so an optional input entity (a source select, or a media player such as the SmartThings TV) fills that in, and which apps are running.
-- Power: Wake-on-LAN to turn on, the power key to turn off, and the raw `PowerState` (on or standby).
+- Power: Wake-on-LAN to turn on (the power key is pressed once only if the TV is still awake but not on after 20 seconds), the power key to turn off, and the raw `PowerState` (on or standby).
 - A TV that is off or unreachable reads `off` on every entity. Nothing goes unavailable and the entry always loads.
 - A 5 second TCP probe notices power changes in seconds; the state poll is 10 seconds.
 - Volume, mute and volume steps (on the media player), aspect ratio select, remote keys (buttons and the `remote` entity), typed text.

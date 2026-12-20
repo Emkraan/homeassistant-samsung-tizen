@@ -45,6 +45,13 @@ def tv():
             from custom_components.samsung_tizen.tizenapi import TizenConnectionError
 
             raise TizenConnectionError("off")
+        if state.get("standby_polls", 0) > 0:
+            state["standby_polls"] -= 1
+            payload = {**PAYLOAD, "device": {**PAYLOAD["device"], "PowerState": "standby"}}
+            return parse_device_info(payload)
+        if state.get("standby"):
+            payload = {**PAYLOAD, "device": {**PAYLOAD["device"], "PowerState": "standby"}}
+            return parse_device_info(payload)
         return parse_device_info(PAYLOAD)
 
     async def app_status(app_id):
