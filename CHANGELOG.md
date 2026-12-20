@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.5
+
+- Fix: `turn_on` no longer presses the power key while the TV is still waking. A TV that was waking reported standby after the wake packet, the key toggled it, and it switched straight back off (a flash on, then off, then a second wake). The wake packet is now sent, the TV is polled every second for up to 20 seconds, and the power key is pressed once only if the TV is still awake on the network but not on after that wait. The state also turns `on` as soon as the TV reports it.
+
 ## 2026.12.4
 
 - Fix: a blank `PowerState` from a TV that is awake on the network but not on (seen on the LH85BEDHLGFXGO commercial display) is now `standby`, not `on`. Before, Home Assistant showed such a TV on and `turn_on` did nothing. A missing `PowerState` still means `on`.

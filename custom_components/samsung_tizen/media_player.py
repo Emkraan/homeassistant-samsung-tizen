@@ -45,7 +45,8 @@ _DLNA_CLASS = {
     MediaType.VIDEO: ("object.item.videoItem", "video/mp4"),
     MediaType.IMAGE: ("object.item.imageItem", "image/jpeg"),
 }
-_POWER_SETTLE = 3.0
+_WAKE_WAIT = 20.0  # seconds to wait for a woken TV to report on before the power key
+_WAKE_POLL = 1.0  # seconds between checks while waiting
 
 
 async def async_setup_entry(
@@ -196,15 +197,26 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
         await self.coordinator.async_request_refresh()
 
     async def async_turn_on(self) -> None:
-        """Wake the TV with Wake-on-LAN, then fall back to the power key if it is in standby."""
-        data = self.coordinator.data
+        """Wake the TV with Wake-on-LAN and wait for it to report on.
+
+        The power key toggles, and a TV that is waking reports standby for several seconds, so
+        the key is only a last resort: it is pressed once, and only if the TV is still awake on
+        the network but not on after the whole wake wait. Pressing it earlier switched a TV that
+        was already waking straight back off.
+        """
         info = self.coordinator.device_info
         mac = info.mac if info else self.coordinator.config_entry.data.get("mac")
         broadcast = self.coordinator.config_entry.options.get(CONF_BROADCAST, DEFAULT_BROADCAST)
         if mac:
             await send_magic_packet(mac, broadcast=broadcast)
-        await asyncio.sleep(_POWER_SETTLE)
-        await self.coordinator.async_request_refresh()
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + _WAKE_WAIT
+        while loop.time() < deadline:
+            await asyncio.sleep(_WAKE_POLL)
+            await self.coordinator.async_refresh()
+            data = self.coordinator.data
+            if data and data.is_on:
+                return
         data = self.coordinator.data
         if data and data.reachable and not data.is_on:
             with contextlib.suppress(TizenError):
