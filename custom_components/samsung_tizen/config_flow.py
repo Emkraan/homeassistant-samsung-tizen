@@ -1,4 +1,4 @@
-"""Config flow: add by host, accept the pairing prompt on the TV, reauth, reconfigure, options."""
+"""Config flow: add by host, accept the pairing prompt on the TV, reauth, reconfigure (address, IP Control), options."""
 
 from __future__ import annotations
 
@@ -27,6 +27,8 @@ from .const import (
     CONF_BROADCAST,
     CONF_EXTRA_APPS,
     CONF_INPUT_ENTITY,
+    CONF_IP_PORT,
+    CONF_IP_TOKEN,
     CONF_MAC,
     CONF_TOKEN,
     DEFAULT_BROADCAST,
@@ -40,6 +42,7 @@ from .tizenapi import (
     TizenPairingTimeout,
     TizenRest,
     pair,
+    pair_ip_control,
 )
 
 
@@ -122,6 +125,36 @@ class SamsungTizenConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Choose what to change."""
+        return self.async_show_menu(step_id="reconfigure", menu_options=["ip_control", "address"])
+
+    async def async_step_ip_control(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Pair IP Control, which selects and reports the exact input. The TV shows a prompt."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            session = async_get_clientsession(self.hass, verify_ssl=False)
+            try:
+                token, port = await pair_ip_control(session, entry.data[CONF_HOST])
+            except TizenPairingTimeout:
+                errors["base"] = "pairing_timeout"
+            except TizenConnectionError:
+                errors["base"] = "ip_control_unreachable"
+            except TizenError:
+                errors["base"] = "pairing_denied"
+            else:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates={CONF_IP_TOKEN: token, CONF_IP_PORT: port},
+                    reason="ip_control_paired",
+                )
+        return self.async_show_form(step_id="ip_control", data_schema=vol.Schema({}), errors=errors)
+
+    async def async_step_address(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Change the TV address (for example after a DHCP change)."""
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
@@ -137,7 +170,7 @@ class SamsungTizenConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_mismatch(reason="wrong_device")
                 return self.async_update_reload_and_abort(entry, data_updates={CONF_HOST: host})
         return self.async_show_form(
-            step_id="reconfigure",
+            step_id="address",
             data_schema=vol.Schema({vol.Required(CONF_HOST, default=entry.data[CONF_HOST]): str}),
             errors=errors,
         )

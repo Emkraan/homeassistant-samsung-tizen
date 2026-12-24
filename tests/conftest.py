@@ -86,3 +86,21 @@ def tv():
     ):
         state["send_key"] = key
         yield state
+
+
+@pytest.fixture
+def ip_entry() -> MockConfigEntry:
+    """A TV with IP Control paired."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=UDN,
+        title="Living Room TV",
+        data={
+            "host": "10.0.0.5",
+            "token": "123",
+            "mac": "aa:bb:cc:dd:ee:01",
+            "name": "TV",
+            "ip_control_token": "abc",
+            "ip_control_port": 1516,
+        },
+    )

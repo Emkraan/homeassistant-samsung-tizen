@@ -33,7 +33,7 @@ from .const import (
     SERVICE_SEND_TEXT,
 )
 from .entity import TizenEntity
-from .tizenapi import TizenError, send_magic_packet
+from .tizenapi import INPUTS, TizenError, send_magic_packet
 
 PARALLEL_UPDATES = 1
 
@@ -47,6 +47,7 @@ _DLNA_CLASS = {
 }
 _WAKE_WAIT = 20.0  # seconds to wait for a woken TV to report on before the power key
 _WAKE_POLL = 1.0  # seconds between checks while waiting
+_OFF_WAIT = 4.0  # seconds a TV takes to report standby after an IP Control power off
 
 
 async def async_setup_entry(
@@ -131,13 +132,14 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
 
     @property
     def source(self) -> str | None:
-        """App on screen, else the paired input entity's state, else ``External input``."""
+        """App on screen, else the selected input, else ``External input``."""
         return self.coordinator.current_input()
 
     @property
     def source_list(self) -> list[str]:
-        """Installed apps plus the TV and HDMI keys."""
-        return sorted(self.coordinator.app_names.values()) + [SOURCE_TV, SOURCE_HDMI]
+        """Installed apps, then the inputs (only the TV and HDMI keys without IP Control)."""
+        inputs = list(INPUTS) if self.coordinator.ip_control else [SOURCE_TV, SOURCE_HDMI]
+        return sorted(self.coordinator.app_names.values()) + inputs
 
     @property
     def app_id(self) -> str | None:
@@ -197,10 +199,13 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
         await self.coordinator.async_request_refresh()
 
     async def async_turn_on(self) -> None:
-        """Wake the TV with Wake-on-LAN and wait for it to report on.
+        """Wake the TV and wait for it to report on.
+
+        Wake-on-LAN reaches a TV that has left the network. One that is in standby ignores it, so
+        IP Control, when paired, tells it to turn on; that command does not toggle.
 
         The power key toggles, and a TV that is waking reports standby for several seconds, so
-        the key is only a last resort: it is pressed once, and only if the TV is still awake on
+        the key is only a last resort without IP Control: it is pressed once, and only if the TV is still awake on
         the network but not on after the whole wake wait. Pressing it earlier switched a TV that
         was already waking straight back off.
         """
@@ -211,19 +216,32 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
             await send_magic_packet(mac, broadcast=broadcast)
         loop = asyncio.get_running_loop()
         deadline = loop.time() + _WAKE_WAIT
+        ip_control = self.coordinator.ip_control
         while loop.time() < deadline:
+            data = self.coordinator.data
+            if ip_control and data and data.reachable:
+                with contextlib.suppress(TizenError):
+                    await ip_control.power(True)
             await asyncio.sleep(_WAKE_POLL)
             await self.coordinator.async_refresh()
             data = self.coordinator.data
             if data and data.is_on:
                 return
         data = self.coordinator.data
-        if data and data.reachable and not data.is_on:
+        if not ip_control and data and data.reachable and not data.is_on:
             with contextlib.suppress(TizenError):
                 await self.coordinator.remote.send_key("KEY_POWER")
 
     async def async_turn_off(self) -> None:
-        """Press the power key, only if the TV is on (the key toggles)."""
+        """Turn off through IP Control, else press the power key only if the TV is on (it toggles)."""
+        if self.coordinator.ip_control:
+            try:
+                await self.coordinator.ip_control.power(False)
+            except TizenError:
+                await self.coordinator.async_refresh()
+            else:
+                await self._settle_refresh(_OFF_WAIT)
+                return
         data = self.coordinator.data
         if data and data.is_on:
             await self._guard(self.coordinator.remote.send_key("KEY_POWER"))
@@ -250,7 +268,15 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
         await self._settle_refresh()
 
     async def async_select_source(self, source: str) -> None:
-        """Launch an app by name, or press the TV or HDMI key."""
+        """Launch an app by name, or switch to an input.
+
+        With IP Control the call returns once the TV has stayed on the input, and fails if it did
+        not. Without it the TV and HDMI keys are pressed, and HDMI only moves to the next input.
+        """
+        if self.coordinator.ip_control and source in INPUTS:
+            await self._guard(self.coordinator.ip_control.select_input(source))
+            await self.coordinator.async_refresh()
+            return
         if source == SOURCE_TV:
             await self._guard(self.coordinator.remote.send_key("KEY_TV"))
         elif source == SOURCE_HDMI:

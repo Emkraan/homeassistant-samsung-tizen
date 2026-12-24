@@ -18,6 +18,17 @@
         "description": "Select Submit, then press Allow on the TV when the prompt appears."
       },
       "reconfigure": {
+        "title": "Change this TV",
+        "menu_options": {
+          "ip_control": "Pair IP Control (exact HDMI input)",
+          "address": "Change the address"
+        }
+      },
+      "ip_control": {
+        "title": "Pair IP Control",
+        "description": "Turn the TV on and enable IP Remote (Settings, Connection, Network, Expert Settings). Select Submit, then press Allow on the TV when the prompt appears."
+      },
+      "address": {
         "title": "Change the TV address",
         "data": {
           "host": "Host"
@@ -28,14 +39,16 @@
       "cannot_connect": "The TV did not answer. Check that it is on and the address is right.",
       "not_samsung": "That address answered, but not like a Samsung Tizen TV.",
       "pairing_timeout": "Nobody pressed Allow on the TV in time.",
-      "pairing_denied": "The TV denied the request."
+      "pairing_denied": "The TV denied the request.",
+      "ip_control_unreachable": "IP Control did not answer. Check that the TV is on and that IP Remote is enabled."
     },
     "abort": {
       "already_configured": "This TV is already added.",
       "unsupported": "This TV does not use token pairing, which this integration needs.",
       "wrong_device": "That address is a different TV.",
       "reauth_successful": "Paired again.",
-      "reconfigure_successful": "Address updated."
+      "reconfigure_successful": "Address updated.",
+      "ip_control_paired": "IP Control is paired. The TV and HDMI inputs are now sources."
     }
   },
   "options": {
@@ -154,6 +167,12 @@
           "description": "What to type."
         }
       }
+    }
+  },
+  "issues": {
+    "ip_control_rejected": {
+      "title": "{name} needs IP Control paired again",
+      "description": "The TV no longer accepts the IP Control token, so Home Assistant cannot select or read the input of {name}. Pairing from another app replaces the token. Open the integration, choose Reconfigure, then Pair IP Control, and press Allow on the TV."
     }
   }
 }

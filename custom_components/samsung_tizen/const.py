@@ -8,6 +8,8 @@ DOMAIN = "samsung_tizen"
 
 CONF_MAC = "mac"
 CONF_TOKEN = "token"
+CONF_IP_TOKEN = "ip_control_token"
+CONF_IP_PORT = "ip_control_port"
 CONF_EXTRA_APPS = "extra_apps"
 CONF_BROADCAST = "broadcast"
 CONF_INPUT_ENTITY = "input_entity"
@@ -25,6 +27,9 @@ PROBE_TIMEOUT = 2.0
 #: How often an app that answered 404 (not installed) is checked again.
 NOT_INSTALLED_RECHECK = timedelta(minutes=30)
 APP_CONCURRENCY = 6
+#: Rejected IP Control reads in a row before asking to pair again (a booting TV can refuse one).
+IP_REJECT_LIMIT = 3
+ISSUE_IP_CONTROL = "ip_control_rejected"
 
 SERVICE_SEND_KEY = "send_key"
 SERVICE_LAUNCH_APP = "launch_app"

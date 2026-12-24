@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.6
+
+- New: IP Control pairing (Reconfigure, then Pair IP Control). The TV and `HDMI1` to `HDMI4` become sources, `select_source` goes straight to the input, and the Input sensor and `source` report the real one.
+- `select_source` returns only once the TV has stayed on the input for 3 seconds, and fails if it did not. A booting TV answers an input command as if it worked and then goes back to its last input; the command is sent again until it holds.
+- With IP Control paired, power on and off use commands that do not toggle, and a TV in network standby wakes at once.
+- A repair notice appears when the TV drops the IP Control pairing.
+- Changing the TV address moved under the Reconfigure menu.
+- Without IP Control everything works as before.
+
 ## 2026.12.5
 
 - Fix: `turn_on` no longer presses the power key while the TV is still waking. A TV that was waking reported standby after the wake packet, the key toggled it, and it switched straight back off (a flash on, then off, then a second wake). The wake packet is now sent, the TV is polled every second for up to 20 seconds, and the power key is pressed once only if the TV is still awake on the network but not on after that wait. The state also turns `on` as soon as the TV reports it.
