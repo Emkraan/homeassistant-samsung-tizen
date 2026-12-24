@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
@@ -33,7 +34,7 @@ from .const import (
     SERVICE_SEND_TEXT,
 )
 from .entity import TizenEntity
-from .tizenapi import INPUTS, TizenError, send_magic_packet
+from .tizenapi import INPUTS, AppStatus, TizenError, send_magic_packet
 
 PARALLEL_UPDATES = 1
 
@@ -47,6 +48,8 @@ _DLNA_CLASS = {
 }
 _WAKE_WAIT = 20.0  # seconds to wait for a woken TV to report on before the power key
 _WAKE_POLL = 1.0  # seconds between checks while waiting
+_APP_WAIT = 8.0  # seconds to wait for the TV to report an app on screen, or gone
+_APP_POLL = 0.3  # seconds between checks while waiting
 _OFF_WAIT = 4.0  # seconds a TV takes to report standby after an IP Control power off
 
 
@@ -198,6 +201,23 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
         await asyncio.sleep(delay)
         await self.coordinator.async_request_refresh()
 
+    async def _confirm_app(self, app_id: str, done: Callable[[AppStatus], bool]) -> None:
+        """Ask the TV about one app until it is ``done``, then refresh.
+
+        ``async_request_refresh`` is held back for up to 10 seconds after another refresh, so an
+        automation would act on the old state. This asks about the app itself and refreshes at once.
+        An app the TV does not report on is not waited for.
+        """
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + _APP_WAIT
+        while loop.time() < deadline:
+            with contextlib.suppress(TizenError):
+                status = await self.coordinator.rest.app_status(app_id)
+                if status is None or done(status):
+                    break
+            await asyncio.sleep(_APP_POLL)
+        await self.coordinator.async_refresh()
+
     async def async_turn_on(self) -> None:
         """Wake the TV and wait for it to report on.
 
@@ -290,19 +310,19 @@ class TizenMediaPlayer(TizenEntity, MediaPlayerEntity):
         await self._settle_refresh()
 
     async def async_launch_app(self, app_id: str) -> None:
-        """Launch an app by id (or bring it to the front)."""
+        """Launch an app by id (or bring it to the front); returns once it is on screen."""
         ok = await self._guard_bool(self.coordinator.rest.launch_app(app_id))
         if not ok:
             raise HomeAssistantError(f"The TV would not launch app {app_id}")
-        await self._settle_refresh(1.5)
+        await self._confirm_app(app_id, lambda app: app.visible)
 
     async def async_close_app(self, app_id: str | None = None) -> None:
-        """Close an app by id, or the one on screen when no id is given."""
+        """Close an app by id, or the one on screen when no id is given; returns once it is gone."""
         target = app_id or self.app_id
         if not target:
             raise HomeAssistantError("No app on screen to close")
         await self._guard(self.coordinator.rest.close_app(target))
-        await self._settle_refresh(1.0)
+        await self._confirm_app(target, lambda app: not app.running)
 
     async def _guard_bool(self, coro) -> bool:
         try:

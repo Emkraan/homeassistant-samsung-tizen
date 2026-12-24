@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.8
+
+- Fix: `launch_app` and `close_app` return once the TV reports the app on screen or gone, and the state is right at that moment. Home Assistant holds back a second refresh within 10 seconds, so a script that closed an app and opened it again worked with a state up to 10 seconds old. An app that does not get there within 8 seconds no longer holds up the call.
+
 ## 2026.12.7
 
 - Fix: `select_source` with IP Control switched the TV at once but then ran for 30 seconds and failed. The TV closes the connection after every answer, and the check right after the switch reused that closed connection. Every request now has its own connection.
