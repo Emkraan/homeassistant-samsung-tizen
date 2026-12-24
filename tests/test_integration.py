@@ -3,6 +3,9 @@
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
+
+from custom_components.samsung_tizen.tizenapi import AppStatus, TizenConnectionError
 
 
 async def _setup(hass: HomeAssistant, entry) -> None:
@@ -116,3 +119,65 @@ async def test_turn_on_presses_power_once_when_stuck_in_standby(hass, entry, tv)
     ):
         await _turn_on(hass)
     tv["send_key"].assert_awaited_once_with("KEY_POWER")
+
+
+APP = "111299001912"
+PLAYER = "media_player.living_room_tv"
+
+
+async def _app_command(hass, service, statuses):
+    """Run an app service against a TV that answers ``statuses``, then keeps the last one."""
+    answers = list(statuses)
+
+    async def app_status(app_id):
+        if app_id != APP:
+            return None
+        answer = answers.pop(0) if len(answers) > 1 else answers[0]
+        if isinstance(answer, Exception):
+            raise answer
+        running, visible = answer
+        return AppStatus(APP, "YouTube", running, visible, "1")
+
+    # The first refresh request starts the 10 second hold; the command must not wait for it.
+    await hass.services.async_call(
+        "homeassistant", "update_entity", {"entity_id": [PLAYER]}, blocking=True
+    )
+    with (
+        patch(
+            "custom_components.samsung_tizen.coordinator.TizenRest.app_status",
+            side_effect=app_status,
+        ),
+        patch(
+            f"custom_components.samsung_tizen.coordinator.TizenRest.{service}",
+            new=AsyncMock(return_value=True),
+        ),
+        patch("custom_components.samsung_tizen.media_player._APP_POLL", 0.01),
+        patch("custom_components.samsung_tizen.media_player._APP_WAIT", 0.5),
+    ):
+        await hass.services.async_call(
+            "samsung_tizen", service, {"entity_id": PLAYER, "app_id": APP}, blocking=True
+        )
+    return hass.states.get(PLAYER)
+
+
+async def test_close_app_returns_when_the_app_is_gone(hass, entry, tv):
+    assert await async_setup_component(hass, "homeassistant", {})
+    await _setup(hass, entry)
+    slow = [(True, False), TizenConnectionError("busy"), (True, False), (False, False)]
+    state = await _app_command(hass, "close_app", slow)
+    assert state.attributes["running_apps"] == []
+
+
+async def test_launch_app_returns_when_the_app_is_on_screen(hass, entry, tv):
+    tv["app"] = "none"
+    assert await async_setup_component(hass, "homeassistant", {})
+    await _setup(hass, entry)
+    state = await _app_command(hass, "launch_app", [(True, False), (True, False), (True, True)])
+    assert state.attributes["app_id"] == APP
+
+
+async def test_app_command_gives_up_and_reports_what_is_there(hass, entry, tv):
+    assert await async_setup_component(hass, "homeassistant", {})
+    await _setup(hass, entry)
+    state = await _app_command(hass, "close_app", [(True, True)])
+    assert state.attributes["app_id"] == APP
