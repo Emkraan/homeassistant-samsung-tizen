@@ -68,21 +68,24 @@ class TizenRest:
 
     def __init__(
         self,
-        session: aiohttp.ClientSession,
         host: str,
         *,
         port: int = DEFAULT_PORT,
         timeout: float = 5.0,
     ) -> None:
-        self._session = session
         self._base = f"http://{host}:{port}/api/v2"
         self._timeout = aiohttp.ClientTimeout(total=timeout)
 
     async def _request(self, method: str, path: str) -> tuple[int, str]:
+        # The TV closes the connection after every answer without announcing it. A pooled one looks
+        # usable for a moment, and a command sent right after another request then fails, although
+        # the TV may have carried it out, so each request gets its own connection.
+        connector = aiohttp.TCPConnector(force_close=True)
         try:
-            async with self._session.request(
-                method, f"{self._base}{path}", timeout=self._timeout
-            ) as resp:
+            async with (
+                aiohttp.ClientSession(connector=connector) as session,
+                session.request(method, f"{self._base}{path}", timeout=self._timeout) as resp,
+            ):
                 return resp.status, await resp.text()
         except (aiohttp.ClientError, TimeoutError) as err:
             raise TizenConnectionError(f"{method} {path}: {err!r}") from err
