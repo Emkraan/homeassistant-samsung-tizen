@@ -19,6 +19,7 @@ from .tizenapi import (
     TizenRemote,
     TizenRest,
     TizenUpnp,
+    load_catalog,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -42,9 +43,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: TizenConfigEntry) -> boo
     remote = TizenRemote(session, host, entry.data[CONF_TOKEN], name=REMOTE_NAME)
     ip_control = None
     if token := entry.data.get(CONF_IP_TOKEN):
-        ip_control = TizenIpControl(session, host, token, port=entry.data[CONF_IP_PORT])
+        ip_control = TizenIpControl(host, token, port=entry.data[CONF_IP_PORT])
     coordinator = TizenCoordinator(
-        hass, entry, TizenRest(session, host), TizenUpnp(session, host), remote, host, ip_control
+        hass,
+        entry,
+        TizenRest(session, host),
+        TizenUpnp(session, host),
+        remote,
+        host,
+        await hass.async_add_executor_job(load_catalog),
+        ip_control,
     )
 
     # Only a rejected token stops setup (starts reauth); an unreachable TV does not.

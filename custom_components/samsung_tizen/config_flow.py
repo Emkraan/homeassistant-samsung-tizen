@@ -135,9 +135,8 @@ class SamsungTizenConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            session = async_get_clientsession(self.hass, verify_ssl=False)
             try:
-                token, port = await pair_ip_control(session, entry.data[CONF_HOST])
+                token, port = await pair_ip_control(entry.data[CONF_HOST])
             except TizenPairingTimeout:
                 errors["base"] = "pairing_timeout"
             except TizenConnectionError:
