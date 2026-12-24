@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
@@ -18,6 +19,8 @@ from .const import (
     CONF_INPUT_ENTITY,
     DOMAIN,
     INPUT_EXTERNAL,
+    IP_REJECT_LIMIT,
+    ISSUE_IP_CONTROL,
     NOT_INSTALLED_RECHECK,
     PROBE_INTERVAL,
     PROBE_TIMEOUT,
@@ -27,8 +30,10 @@ from .tizenapi import (
     AppStatus,
     AudioState,
     DeviceInfo,
+    TizenAuthError,
     TizenConnectionError,
     TizenError,
+    TizenIpControl,
     TizenRemote,
     TizenRest,
     TizenUpnp,
@@ -50,6 +55,7 @@ class TizenData:
     audio: AudioState | None = None
     transport: TransportInfo | None = None
     aspect_ratio: str | None = None
+    input_source: str | None = None
     apps: dict[str, AppStatus] = field(default_factory=dict)
 
     @property
@@ -69,7 +75,7 @@ class TizenData:
 
 
 class TizenCoordinator(DataUpdateCoordinator[TizenData]):
-    """Owns the three clients and keeps one snapshot fresh."""
+    """Owns the clients and keeps one snapshot fresh."""
 
     config_entry: ConfigEntry
 
@@ -81,6 +87,7 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
         upnp: TizenUpnp,
         remote: TizenRemote,
         host: str,
+        ip_control: TizenIpControl | None = None,
     ) -> None:
         super().__init__(
             hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=SCAN_INTERVAL
@@ -89,6 +96,8 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
         self.upnp = upnp
         self.remote = remote
         self.host = host
+        self.ip_control = ip_control
+        self._ip_rejects = 0
         self.device_info: DeviceInfo | None = None
         self.catalog: dict[str, str] = {}
         self._not_installed: dict[str, float] = {}
@@ -104,16 +113,19 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
         self._not_installed = {k: v for k, v in self._not_installed.items() if k in catalog}
 
     def current_input(self) -> str | None:
-        """What is on screen: an app name, the paired input entity's state, or a generic label.
+        """What is on screen: an app name, the selected input, or a generic label.
 
-        The TV API does not say which HDMI input is selected. When no app is visible the optional
-        ``input_entity`` option (a source select or sensor, or a media player whose source attribute is read) is read instead.
+        The input comes from IP Control when it is paired (``TV`` or ``HDMI1`` to ``HDMI4``).
+        Without it the TV does not say which input is selected, so the optional ``input_entity``
+        option (a source select or sensor, or a media player whose source is read) is read.
         """
         data = self.data
         if not data or not data.is_on:
             return None
         if data.visible_app:
             return data.visible_app.name
+        if data.input_source:
+            return data.input_source
         entity_id = self.config_entry.options.get(CONF_INPUT_ENTITY)
         if entity_id:
             state = self.hass.states.get(entity_id)
@@ -175,9 +187,10 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
             self.upnp.aspect_ratio(),
             self.upnp.transport(),
             self._poll_apps(),
+            self._poll_input(),
             return_exceptions=True,
         )
-        audio, aspect, transport, apps = results
+        audio, aspect, transport, apps, source = results
         data.audio = audio if isinstance(audio, AudioState) else getattr(previous, "audio", None)
         data.aspect_ratio = (
             aspect if isinstance(aspect, str) else getattr(previous, "aspect_ratio", None)
@@ -187,11 +200,41 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
             if isinstance(transport, TransportInfo)
             else getattr(previous, "transport", None)
         )
+        # A failed read keeps the last input only while the TV stayed on: after a wake it may differ.
+        data.input_source = (
+            source if isinstance(source, str) else getattr(previous, "input_source", None)
+        )
         data.apps = apps if isinstance(apps, dict) else getattr(previous, "apps", {})
-        for name, value in zip(("audio", "aspect", "transport", "apps"), results, strict=True):
+        for name, value in zip(
+            ("audio", "aspect", "transport", "apps", "input"), results, strict=True
+        ):
             if isinstance(value, Exception):
                 _LOGGER.debug("%s poll failed: %r", name, value)
         return data
+
+    async def _poll_input(self) -> str | None:
+        """Read the selected input, and raise a repair when the TV has dropped the pairing."""
+        if not self.ip_control:
+            return None
+        issue_id = f"{ISSUE_IP_CONTROL}_{self.config_entry.entry_id}"
+        try:
+            source = await self.ip_control.input_source()
+        except TizenAuthError:
+            self._ip_rejects += 1
+            if self._ip_rejects == IP_REJECT_LIMIT:
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    issue_id,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=ISSUE_IP_CONTROL,
+                    translation_placeholders={"name": self.config_entry.title},
+                )
+            raise
+        self._ip_rejects = 0
+        ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        return source
 
     async def _poll_apps(self) -> dict[str, AppStatus]:
         now = time.monotonic()

@@ -10,9 +10,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import CONF_TOKEN, REMOTE_NAME
+from .const import CONF_IP_PORT, CONF_IP_TOKEN, CONF_TOKEN, REMOTE_NAME
 from .coordinator import TizenCoordinator
-from .tizenapi import TizenAuthError, TizenConnectionError, TizenRemote, TizenRest, TizenUpnp
+from .tizenapi import (
+    TizenAuthError,
+    TizenConnectionError,
+    TizenIpControl,
+    TizenRemote,
+    TizenRest,
+    TizenUpnp,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,8 +40,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: TizenConfigEntry) -> boo
     host: str = entry.data[CONF_HOST]
     session = async_get_clientsession(hass, verify_ssl=False)
     remote = TizenRemote(session, host, entry.data[CONF_TOKEN], name=REMOTE_NAME)
+    ip_control = None
+    if token := entry.data.get(CONF_IP_TOKEN):
+        ip_control = TizenIpControl(session, host, token, port=entry.data[CONF_IP_PORT])
     coordinator = TizenCoordinator(
-        hass, entry, TizenRest(session, host), TizenUpnp(session, host), remote, host
+        hass, entry, TizenRest(session, host), TizenUpnp(session, host), remote, host, ip_control
     )
 
     # Only a rejected token stops setup (starts reauth); an unreachable TV does not.
