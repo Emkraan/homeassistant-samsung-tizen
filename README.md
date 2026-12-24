@@ -94,6 +94,8 @@ Options let you add more app ids (one per line as `id` or `id=Name`) and set the
 
 `samsung_tizen.send_key`, `launch_app`, `close_app` and `send_text`, all targeting the media player.
 
+`launch_app` and `close_app` return once the TV reports the app on screen, or gone, so the next step of a script can rely on the state. An app that does not get there within 8 seconds does not fail the call; check `app_id` or `running_apps` when it matters.
+
 ## Automations
 
 Only switch the TV to another input when no app is on screen:
