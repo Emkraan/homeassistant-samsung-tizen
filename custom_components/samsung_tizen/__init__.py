@@ -47,7 +47,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TizenConfigEntry) -> boo
     coordinator = TizenCoordinator(
         hass,
         entry,
-        TizenRest(session, host),
+        TizenRest(host),
         TizenUpnp(session, host),
         remote,
         host,

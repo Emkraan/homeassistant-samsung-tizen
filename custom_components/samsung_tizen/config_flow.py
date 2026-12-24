@@ -65,9 +65,8 @@ class SamsungTizenConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
-            session = async_get_clientsession(self.hass, verify_ssl=False)
             try:
-                info = await TizenRest(session, host).device_info()
+                info = await TizenRest(host).device_info()
             except TizenConnectionError:
                 errors["base"] = "cannot_connect"
             except TizenError:
@@ -159,9 +158,8 @@ class SamsungTizenConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
-            session = async_get_clientsession(self.hass, verify_ssl=False)
             try:
-                info = await TizenRest(session, host).device_info()
+                info = await TizenRest(host).device_info()
             except TizenError:
                 errors["base"] = "cannot_connect"
             else:
