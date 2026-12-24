@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.7
+
+- Fix: `select_source` with IP Control switched the TV at once but then ran for 30 seconds and failed. The TV closes the connection after every answer, and the check right after the switch reused that closed connection. Every request now has its own connection.
+- A read that gets no answer no longer makes `select_source` send the command again or start its 3 second check over.
+- When the pairing prompt is not answered, the message now says so and what to do. The TV reports that case as a refusal.
+- The app list is no longer read from disk in the event loop at startup.
+
 ## 2026.12.6
 
 - New: IP Control pairing (Reconfigure, then Pair IP Control). The TV and `HDMI1` to `HDMI4` become sources, `select_source` goes straight to the input, and the Input sensor and `source` report the real one.

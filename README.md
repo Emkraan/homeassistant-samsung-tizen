@@ -37,7 +37,7 @@ The Samsung integrations built into Home Assistant cannot tell you which app is 
 
 - What is on screen (`Input` sensor, media player `source`): an app, or the selected input (`TV`, `HDMI1` to `HDMI4`) once IP Control is paired, and which apps are running.
 - Exact input selection: `media_player.select_source` with `HDMI2` goes straight to HDMI 2 and returns only once the TV has stayed on it. It fails if the TV did not switch, so an automation can tell.
-- Power: Wake-on-LAN to turn on (the power key is pressed once only if the TV is still awake but not on after 20 seconds), the power key to turn off, and the raw `PowerState` (on or standby). With IP Control paired, power uses on and off commands that cannot toggle, and a TV in standby wakes at once. 
+- Power: Wake-on-LAN to turn on (the power key is pressed once only if the TV is still awake but not on after 20 seconds), the power key to turn off, and the raw `PowerState` (on or standby). With IP Control paired, power uses on and off commands that cannot toggle, and a TV in standby wakes at once.
 - A TV that is off or unreachable reads `off` on every entity. Nothing goes unavailable and the entry always loads.
 - A 5 second TCP probe notices power changes in seconds; the state poll is 10 seconds.
 - Volume, mute and volume steps (on the media player), aspect ratio select, remote keys (buttons and the `remote` entity), typed text.
@@ -124,6 +124,7 @@ actions:
 - `External input` instead of an HDMI name, or no HDMI1 to HDMI4 in the source list: IP Control is not paired.
 - IP Control did not answer: enable IP Remote on the TV and turn the TV on. Not every model has it.
 
+- "The request was not allowed on the TV": the TV also answers this when nobody presses Allow before its prompt disappears (after about 20 to 45 seconds). Submit again and press Allow while the prompt is shown.
 - Pairing times out: press Allow within 45 seconds, then try again. If the prompt never shows, check Settings, General, External Device Manager, Device Connect Manager on the TV.
 - The TV shows `on` while its screen is off: some commercial displays report a blank `PowerState` when awake on the network but not on. The integration reads a blank value as `standby` (a missing value still means `on`), so `turn_on` wakes it.
 - The TV will not turn on: enable network standby, and set the broadcast address in the options if the TV is on another subnet.
@@ -131,7 +132,7 @@ actions:
 
 ## How it works
 
-Local interfaces only, no cloud: the HTTP API on port 8001 (device facts, app state, launch and close), the DLNA renderer on port 9197 (volume, mute, aspect ratio, casting) the paired WebSocket on port 8002 (remote keys and text), and, when paired, IP Control on port 1516, or 1515 on 2019 and earlier models (input and power). A TV that is still booting accepts an input command and then returns to its last input, so the integration reads the input back and sends the command again until the TV stays on it. The apps tracked are a catalog of known ids plus your own; the TV answers 404 for an app it does not have.
+Local interfaces only, no cloud: the HTTP API on port 8001 (device facts, app state, launch and close), the DLNA renderer on port 9197 (volume, mute, aspect ratio, casting) the paired WebSocket on port 8002 (remote keys and text), and, when paired, IP Control on port 1516, or 1515 on 2019 and earlier models (input and power). The TV closes an IP Control connection after every answer, so each request opens its own. A TV that is still booting accepts an input command and then returns to its last input, so the integration reads the input back and sends the command again until the TV stays on it. The apps tracked are a catalog of known ids plus your own; the TV answers 404 for an app it does not have.
 
 ## License
 

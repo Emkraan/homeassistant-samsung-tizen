@@ -38,7 +38,6 @@ from .tizenapi import (
     TizenRest,
     TizenUpnp,
     TransportInfo,
-    load_catalog,
     parse_extra_apps,
 )
 
@@ -87,6 +86,7 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
         upnp: TizenUpnp,
         remote: TizenRemote,
         host: str,
+        catalog: dict[str, str],
         ip_control: TizenIpControl | None = None,
     ) -> None:
         super().__init__(
@@ -99,18 +99,10 @@ class TizenCoordinator(DataUpdateCoordinator[TizenData]):
         self.ip_control = ip_control
         self._ip_rejects = 0
         self.device_info: DeviceInfo | None = None
-        self.catalog: dict[str, str] = {}
+        self.catalog = catalog | parse_extra_apps(entry.options.get(CONF_EXTRA_APPS, ""))
         self._not_installed: dict[str, float] = {}
         self._probe_up: bool | None = None
         self._unsub_probe: callable | None = None
-        self.reload_catalog()
-
-    def reload_catalog(self) -> None:
-        """Rebuild the tracked app ids from the shipped catalog plus the options."""
-        catalog = load_catalog()
-        catalog.update(parse_extra_apps(self.config_entry.options.get(CONF_EXTRA_APPS, "")))
-        self.catalog = catalog
-        self._not_installed = {k: v for k, v in self._not_installed.items() if k in catalog}
 
     def current_input(self) -> str | None:
         """What is on screen: an app name, the selected input, or a generic label.

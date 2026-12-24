@@ -1,9 +1,16 @@
 """IP Control: parsing, the confirm loop, pairing, and how the entities use it."""
 
+import asyncio
+import datetime
 import json
+import ssl
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
@@ -34,7 +41,7 @@ class FakeTv:
         self.writes = []
         self.power = []
 
-    async def post(self, _session, _host, _port, payload, _timeout):
+    async def post(self, _host, _port, payload, _timeout):
         params = payload["params"]
         method = payload["method"]
         result = {}
@@ -58,7 +65,7 @@ class FakeTv:
 
 async def _select(tv, source="HDMI2", **kwargs):
     with patch(POST, side_effect=tv.post):
-        await TizenIpControl(None, "h", "t").select_input(
+        await TizenIpControl("h", "t").select_input(
             source, **{"hold": 0.03, "poll": 0.01, "timeout": 1.0, **kwargs}
         )
 
@@ -87,17 +94,86 @@ async def test_select_input_catches_a_late_revert():
     reads = 0
     plain = tv.post
 
-    async def post(session, host, port, payload, timeout):
+    async def post(host, port, payload, timeout):
         nonlocal reads
         if payload["method"] == "getTVStates":
             reads += 1
             if reads == 2:
                 tv.source = "HDMI1"
-        return await plain(session, host, port, payload, timeout)
+        return await plain(host, port, payload, timeout)
 
     tv.post = post
     await _select(tv)
     assert tv.source == "HDMI2" and tv.writes == ["HDMI2", "HDMI2"]
+
+
+async def test_select_input_ignores_a_failed_read():
+    """A read that gets no answer must not make it write again or start the hold over."""
+    tv = FakeTv(silent_reads=3)
+    await _select(tv)
+    assert tv.writes == ["HDMI2"]
+
+
+def _server_context(path):
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "tv")])
+    now = datetime.datetime.now(datetime.UTC)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(1)
+        .not_valid_before(now - datetime.timedelta(days=1))
+        .not_valid_after(now + datetime.timedelta(days=1))
+        .sign(key, hashes.SHA256())
+    )
+    pem = path / "tv.pem"
+    pem.write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+        + cert.public_bytes(serialization.Encoding.PEM)
+    )
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(pem)
+    return context
+
+
+async def test_back_to_back_requests_when_the_tv_hangs_up_after_each_answer(
+    tmp_path, socket_enabled
+):
+    """The TV serves one request per connection and does not announce that it closes it."""
+    handlers = []
+
+    async def serve(reader, writer):
+        handlers.append(asyncio.current_task())
+        head = await reader.readuntil(b"\r\n\r\n")
+        size = next(
+            int(line.split(b":")[1])
+            for line in head.split(b"\r\n")
+            if line.lower().startswith(b"content-length")
+        )
+        await reader.readexactly(size)
+        body = b'{"jsonrpc": "2.0", "id": "1", "result": {"inputSource": "HDMI2"}}'
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
+        await writer.drain()
+        await asyncio.sleep(0.02)  # it hangs up a moment later, so a pooled connection looks open
+        writer.close()
+
+    context = await asyncio.to_thread(_server_context, tmp_path)
+    server = await asyncio.start_server(serve, "127.0.0.1", 0, ssl=context)
+    try:
+        tv = TizenIpControl("127.0.0.1", "t", port=server.sockets[0].getsockname()[1])
+        for _ in range(6):
+            assert await tv.input_source() == "HDMI2"
+        assert len(handlers) == 6
+        await tv.select_input("HDMI2", hold=0.05, poll=0.01, timeout=2.0)
+    finally:
+        server.close()
+        await asyncio.gather(*handlers)
 
 
 async def test_select_input_fails_when_the_tv_never_obeys():

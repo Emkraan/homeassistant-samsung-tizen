@@ -73,17 +73,21 @@ def parse_reply(body: str, *, with_token: bool) -> dict[str, Any]:
     return result
 
 
-async def _post(
-    session: aiohttp.ClientSession, host: str, port: int, payload: dict[str, Any], timeout: float
-) -> str:
+async def _post(host: str, port: int, payload: dict[str, Any], timeout: float) -> str:
+    # The TV closes the connection after every answer. A pooled one (a shared session) looks
+    # usable for a moment, and a request sent right after another then fails, so each request
+    # gets its own connection.
+    connector = aiohttp.TCPConnector(ssl=_ssl_context(), force_close=True)
     try:
-        async with session.post(
-            f"https://{host}:{port}/",
-            json=payload,
-            headers=_HEADERS,
-            ssl=_ssl_context(),
-            timeout=aiohttp.ClientTimeout(total=timeout, connect=min(timeout, 4.0)),
-        ) as resp:
+        async with (
+            aiohttp.ClientSession(connector=connector) as session,
+            session.post(
+                f"https://{host}:{port}/",
+                json=payload,
+                headers=_HEADERS,
+                timeout=aiohttp.ClientTimeout(total=timeout, connect=min(timeout, 4.0)),
+            ) as resp,
+        ):
             body = await resp.text()
             if resp.status != 200:
                 raise TizenResponseError(f"IP Control answered HTTP {resp.status}")
@@ -92,9 +96,7 @@ async def _post(
         raise TizenConnectionError(f"IP Control: {err!r}") from err
 
 
-async def pair_ip_control(
-    session: aiohttp.ClientSession, host: str, *, wait: float = PAIRING_WAIT
-) -> tuple[str, int]:
+async def pair_ip_control(host: str, *, wait: float = PAIRING_WAIT) -> tuple[str, int]:
     """Show the prompt on the TV and return the access token and the port that answered."""
     payload = {"jsonrpc": "2.0", "id": 1, "method": "createAccessToken"}
     for port in PORTS:
@@ -104,7 +106,7 @@ async def pair_ip_control(
             continue
         writer.close()
         try:
-            body = await _post(session, host, port, payload, wait)
+            body = await _post(host, port, payload, wait)
         except TizenConnectionError as err:
             if isinstance(err.__cause__, TimeoutError):
                 raise TizenPairingTimeout("nobody accepted the prompt on the TV") from err
@@ -124,14 +126,12 @@ class TizenIpControl:
 
     def __init__(
         self,
-        session: aiohttp.ClientSession,
         host: str,
         token: str,
         *,
         port: int = PORTS[0],
         timeout: float = 4.0,
     ) -> None:
-        self._session = session
         self._host = host
         self._token = token
         self._port = port
@@ -150,7 +150,7 @@ class TizenIpControl:
                 "method": method,
                 "params": {"AccessToken": self._token, **params},
             }
-            body = await _post(self._session, self._host, self._port, payload, self._timeout)
+            body = await _post(self._host, self._port, payload, self._timeout)
         return parse_reply(body, with_token=True)
 
     async def input_source(self) -> str | None:
@@ -173,7 +173,8 @@ class TizenIpControl:
 
         A TV that is still booting answers a write as if it worked and then goes back to its last
         input, so an accepted write proves nothing. This writes, reads back, and writes again for
-        as long as the TV reports anything else.
+        as long as the TV reports anything else. A failed read says nothing about the input, so it
+        neither counts as held nor starts over.
         """
         loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout
@@ -188,13 +189,14 @@ class TizenIpControl:
                 current = await self.input_source()
                 problem = None
             except TizenError as err:
-                current, problem = None, err
-            if current == source:
-                since = since if since is not None else loop.time()
-                if loop.time() - since >= hold:
-                    return
+                problem = err
             else:
-                since, write = None, True
+                if current != source:
+                    since, write = None, True
+                elif since is None:
+                    since = loop.time()
+                if since is not None and loop.time() - since >= hold:
+                    return
             await asyncio.sleep(poll)
         if problem:
             raise problem

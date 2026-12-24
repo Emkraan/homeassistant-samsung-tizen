@@ -39,7 +39,7 @@
       "cannot_connect": "The TV did not answer. Check that it is on and the address is right.",
       "not_samsung": "That address answered, but not like a Samsung Tizen TV.",
       "pairing_timeout": "Nobody pressed Allow on the TV in time.",
-      "pairing_denied": "The TV denied the request.",
+      "pairing_denied": "The request was not allowed on the TV. The prompt disappears by itself after a short time: submit again and press Allow while it is shown.",
       "ip_control_unreachable": "IP Control did not answer. Check that the TV is on and that IP Remote is enabled."
     },
     "abort": {
